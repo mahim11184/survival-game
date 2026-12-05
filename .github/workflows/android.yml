@@ -27,6 +27,12 @@ jobs:
         with:
           targets: aarch64-linux-android
 
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Install Android SDK and NDK
         uses: android-actions/setup-android@v3
         with:
@@ -42,13 +48,29 @@ jobs:
       - name: Install cargo-apk
         run: cargo install cargo-apk --locked
 
+      - name: Create CI debug keystore
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -noprompt \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          echo "CARGO_APK_DEV_KEYSTORE=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_DEV_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
+
       - name: Build Android APK (NativeActivity)
-        run: cargo apk build --lib --release --target aarch64-linux-android
+        run: cargo apk build --lib --target aarch64-linux-android
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: survival-game-android-arm64
-          path: target/aarch64-linux-android/release/apk/*.apk
+          path: target/aarch64-linux-android/debug/apk/*.apk
           if-no-files-found: error
           retention-days: 14
