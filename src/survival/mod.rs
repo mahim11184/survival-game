@@ -9,6 +9,9 @@ pub struct SurvivalStats {
     pub thirst: f32,
 }
 
+#[derive(Component)]
+struct SurvivalHud;
+
 impl Plugin for SurvivalPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(SurvivalStats {
@@ -21,41 +24,33 @@ impl Plugin for SurvivalPlugin {
     }
 }
 
-#[derive(Component)]
-struct SurvivalHud;
-
 fn setup_hud(mut commands: Commands) {
     commands.spawn((
-        TextBundle::from_section(
-            "HEALTH 100   HUNGER 100   THIRST 100\nWASD / arrows: move     Q / E: orbit camera",
-            TextStyle {
-                font_size: 20.0,
-                color: Color::WHITE,
-                ..default()
-            },
-        )
-        .with_style(Style {
+        Text::new("HEALTH 100   HUNGER 100   THIRST 100\nWASD / arrows: move     Q / E: orbit camera"),
+        TextFont { font_size: 20.0, ..default() },
+        TextColor(Color::WHITE),
+        Node {
             position_type: PositionType::Absolute,
             top: Val::Px(18.0),
             left: Val::Px(18.0),
             ..default()
-        }),
+        },
         SurvivalHud,
     ));
 }
 
 fn drain_survival(time: Res<Time>, mut stats: ResMut<SurvivalStats>) {
-    stats.hunger = (stats.hunger - time.delta_seconds() * 0.025).max(0.0);
-    stats.thirst = (stats.thirst - time.delta_seconds() * 0.04).max(0.0);
+    stats.hunger = (stats.hunger - time.delta_secs() * 0.025).max(0.0);
+    stats.thirst = (stats.thirst - time.delta_secs() * 0.04).max(0.0);
     if stats.hunger <= 0.0 || stats.thirst <= 0.0 {
-        stats.health = (stats.health - time.delta_seconds() * 0.5).max(0.0);
+        stats.health = (stats.health - time.delta_secs() * 0.5).max(0.0);
     }
 }
 
 fn update_hud(stats: Res<SurvivalStats>, mut hud: Query<&mut Text, With<SurvivalHud>>) {
     if !stats.is_changed() { return; }
     let Ok(mut text) = hud.get_single_mut() else { return; };
-    text.sections[0].value = format!(
+    text.0 = format!(
         "HEALTH {:.0}   HUNGER {:.0}   THIRST {:.0}\nWASD / arrows: move     Q / E: orbit camera",
         stats.health, stats.hunger, stats.thirst
     );
