@@ -14,7 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 bevy = { version = "0.15.3", default-features = false, features = [
-  "android-game-activity",
+  "android-native-activity",
   "animation",
   "bevy_asset",
   "bevy_audio",
@@ -55,3 +55,7 @@ package = "com.mahim11184.survivalgame"
 label = "Survival Game"
 assets = "assets"
 res = "android/res"
+
+[package.metadata.android.sdk]
+target_sdk_version = 35
+min_sdk_version = 23
