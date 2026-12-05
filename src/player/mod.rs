@@ -11,17 +11,13 @@ pub struct FollowCamera;
 #[derive(Resource)]
 struct CameraRig {
     yaw: f32,
-    pitch: f32,
 }
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
-        app.insert_resource(CameraRig {
-            yaw: 0.0,
-            pitch: -0.22,
-        })
-        .add_systems(Startup, spawn_player)
-        .add_systems(Update, (move_player, orbit_camera).chain());
+        app.insert_resource(CameraRig { yaw: 0.0 })
+            .add_systems(Startup, spawn_player)
+            .add_systems(Update, (move_player, orbit_camera).chain());
     }
 }
 
@@ -31,21 +27,16 @@ fn spawn_player(
     mut materials: ResMut<Assets<StandardMaterial>>,
 ) {
     commands.spawn((
-        PbrBundle {
-            mesh: meshes.add(Capsule3d::new(0.38, 1.0)),
-            material: materials.add(Color::srgb(0.16, 0.34, 0.28)),
-            transform: Transform::from_xyz(0.0, 1.05, 0.0),
-            ..default()
-        },
+        Mesh3d(meshes.add(Capsule3d::new(0.38, 1.0))),
+        MeshMaterial3d(materials.add(Color::srgb(0.16, 0.34, 0.28))),
+        Transform::from_xyz(0.0, 1.05, 0.0),
         Player,
     ));
 
     commands.spawn((
-        Camera3dBundle {
-            transform: Transform::from_xyz(0.0, 3.5, 7.5)
-                .looking_at(Vec3::new(0.0, 1.0, 0.0), Vec3::Y),
-            ..default()
-        },
+        Camera3d::default(),
+        Transform::from_xyz(0.0, 3.5, 7.5)
+            .looking_at(Vec3::new(0.0, 1.0, 0.0), Vec3::Y),
         FollowCamera,
     ));
 }
@@ -70,7 +61,7 @@ fn move_player(
         let forward = Vec3::new(camera_transform.forward().x, 0.0, camera_transform.forward().z).normalize_or_zero();
         let right = Vec3::new(camera_transform.right().x, 0.0, camera_transform.right().z).normalize_or_zero();
         let direction = (right * input.x - forward * input.y).normalize_or_zero();
-        transform.translation += direction * 4.0 * time.delta_seconds();
+        transform.translation += direction * 4.0 * time.delta_secs();
         transform.translation.y = 1.05;
         transform.rotation = Quat::from_rotation_y(direction.x.atan2(direction.z));
     }
@@ -89,7 +80,7 @@ fn orbit_camera(
     let mut orbit = 0.0;
     if keys.pressed(KeyCode::KeyQ) { orbit += 1.0; }
     if keys.pressed(KeyCode::KeyE) { orbit -= 1.0; }
-    rig.yaw += orbit * time.delta_seconds() * 1.8;
+    rig.yaw += orbit * time.delta_secs() * 1.8;
 
     let distance = 7.5;
     let offset = Vec3::new(rig.yaw.sin() * distance, 3.0, rig.yaw.cos() * distance);
