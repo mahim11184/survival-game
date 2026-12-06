@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "assets/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "android/**"
@@ -16,7 +17,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Build Android (arm64)
+    name: Build Android (arm64, size-optimized)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -64,13 +65,25 @@ jobs:
           echo "CARGO_APK_DEV_KEYSTORE=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
           echo "CARGO_APK_DEV_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
 
-      - name: Build Android APK (NativeActivity)
-        run: cargo apk build --lib --target aarch64-linux-android
+      - name: Build optimized Android APK (NativeActivity)
+        run: cargo apk build --release --lib --target aarch64-linux-android
 
-      - name: Upload APK
+      - name: Prepare APK and report size
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find target -type f -path '*/apk/*.apk' | sort | tail -n 1)"
+          test -n "$APK"
+          mkdir -p dist
+          cp "$APK" dist/survival-game-arm64-release.apk
+          echo "APK source: $APK"
+          ls -lh dist/survival-game-arm64-release.apk
+          du -h dist/survival-game-arm64-release.apk
+
+      - name: Upload optimized APK
         uses: actions/upload-artifact@v4
         with:
-          name: survival-game-android-arm64
-          path: target/debug/apk/*.apk
+          name: survival-game-android-arm64-release
+          path: dist/survival-game-arm64-release.apk
           if-no-files-found: error
           retention-days: 14
