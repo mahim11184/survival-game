@@ -37,14 +37,13 @@ jobs:
       - name: Install Android SDK and NDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018"
+          packages: "platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018"
 
       - name: Configure Android NDK
         shell: bash
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Install cargo-apk
         run: cargo install cargo-apk --locked
@@ -83,6 +82,15 @@ jobs:
           echo "APK source: $APK"
           ls -lh dist/survival-game-arm64-release.apk
           du -h dist/survival-game-arm64-release.apk
+          APK_BYTES="$(stat -c%s dist/survival-game-arm64-release.apk)"
+          MAX_BYTES=$((200 * 1024 * 1024))
+          echo "APK size: ${APK_BYTES} bytes (limit: ${MAX_BYTES} bytes)"
+          if [ "$APK_BYTES" -gt "$MAX_BYTES" ]; then
+            echo "::error::APK exceeds the 200 MB target."
+            exit 1
+          fi
+          echo "APK contents (no build/test workspace is copied into the APK):"
+          unzip -Z1 dist/survival-game-arm64-release.apk | sort
 
       - name: Upload optimized APK
         uses: actions/upload-artifact@v4
