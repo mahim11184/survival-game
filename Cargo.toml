@@ -16,24 +16,19 @@ path = "src/main.rs"
 bevy = { version = "0.15.3", default-features = false, features = [
   "android-native-activity",
   "bevy_asset",
-  "bevy_audio",
   "bevy_color",
   "bevy_core_pipeline",
   "bevy_gltf",
   "bevy_pbr",
   "bevy_render",
   "bevy_scene",
-  "bevy_sprite",
-  "bevy_state",
   "bevy_text",
   "bevy_ui",
   "bevy_winit",
   "default_font",
   "multi_threaded",
   "png",
-  "tonemapping_luts",
-  "x11",
-  "wayland"
+  "tonemapping_luts"
 ] }
 
 [profile.dev]
@@ -43,11 +38,13 @@ opt-level = 1
 opt-level = 3
 
 [profile.release]
-opt-level = 3
-lto = "thin"
+opt-level = "z"
+lto = true
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+debug = 0
+incremental = false
 
 [package.metadata.android]
 package = "com.mahim11184.survivalgame"
